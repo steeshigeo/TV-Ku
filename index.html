@@ -116,8 +116,58 @@
         <div class="flex-1 flex flex-col h-full overflow-y-auto custom-scrollbar rounded-3xl">
             
             <div class="max-w-6xl w-full mx-auto flex flex-col gap-4 pb-10">
+                <!-- Current Channel Info & PiP Header Bar -->
+                <div class="glass-panel rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
+                    <!-- Decorative glow -->
+                    <div class="absolute -right-20 -top-20 w-40 h-40 bg-pink-500/20 blur-3xl rounded-full pointer-events-none"></div>
+                    
+                    <div class="flex items-center gap-4 relative z-10 min-w-0">
+                        <div id="currentChannelLogoWrapper" class="w-14 h-14 sm:w-16 sm:h-16 shrink-0 bg-white rounded-2xl flex items-center justify-center p-2 shadow-xl border-2 border-white/20 transform hover:scale-105 transition-transform duration-300">
+                            <img id="currentChannelLogo" src="" alt="" class="w-full h-full object-contain filter drop-shadow-sm hidden">
+                            <span id="currentFallbackTxt" class="text-slate-800 font-black text-xl">TV</span>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="flex h-2 w-2 relative">
+                                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75"></span>
+                                  <span class="relative inline-flex rounded-full h-2 w-2 bg-pink-500 shadow-[0_0_10px_rgba(236,72,153,0.8)]"></span>
+                                </span>
+                                <span class="text-[11px] font-bold text-pink-400 uppercase tracking-widest">Live Sekarang</span>
+                            </div>
+                            <h2 id="currentChannelName" class="text-xl sm:text-2xl font-extrabold text-white truncate">Pilih Channel</h2>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2.5 relative z-10 shrink-0">
+                        <button id="pipToggleBtn" onclick="togglePiP()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-pink-500/20 text-white transition-all border border-white/20 hover:border-pink-400/50 shadow-lg flex items-center gap-2 font-semibold text-xs sm:text-sm backdrop-blur-md active:scale-95" title="Mode Picture-in-Picture">
+                            <i data-lucide="picture-in-picture-2" id="pipBtnIcon" class="w-4 h-4 text-pink-400"></i>
+                            <span id="pipBtnLabel">PiP</span>
+                        </button>
+                        <button onclick="reloadPlayer()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-all border border-white/20 shadow-lg flex items-center gap-2 font-semibold text-xs sm:text-sm backdrop-blur-md active:scale-95" title="Muat Ulang Siaran">
+                            <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Muat Ulang</span>
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Video Container (Glass Wrapped) -->
-                <div class="glass-panel p-2 sm:p-3 rounded-[2rem] w-full shadow-[0_0_40px_rgba(236,72,153,0.15)] relative">
+                <div id="playerOuterContainer" class="glass-panel p-2 sm:p-3 rounded-[2rem] w-full shadow-[0_0_40px_rgba(236,72,153,0.15)] relative transition-all duration-300">
+                    <!-- Floating Mini-Player Top Bar (Shown only in Fallback Mini-PiP Mode) -->
+                    <div id="miniPipHeader" class="hidden items-center justify-between px-3 py-2 mb-1.5 bg-slate-900/90 rounded-2xl border border-white/10">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2 h-2 rounded-full bg-pink-500 animate-pulse shrink-0"></span>
+                            <span id="miniPipTitle" class="text-xs font-bold text-white truncate">TV Ku PiP</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="exitPiP()" class="p-1.5 rounded-lg hover:bg-white/15 text-white/80 hover:text-white transition-colors" title="Kembalikan ke Layar Utama">
+                                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="exitPiP()" class="p-1.5 rounded-lg hover:bg-red-500/20 text-white/80 hover:text-red-400 transition-colors" title="Tutup Mini PiP">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
                     <div id="videoWrapper" class="w-full bg-black rounded-3xl overflow-hidden aspect-video relative shadow-inner border border-white/5">
                         <!-- Loading State -->
                         <div id="playerLoading" class="absolute inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm z-0">
@@ -139,32 +189,19 @@
                     </div>
                 </div>
 
-                <!-- Current Channel Info -->
-                <div class="glass-panel rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5 relative overflow-hidden">
-                    <!-- Decorative glow -->
-                    <div class="absolute -right-20 -top-20 w-40 h-40 bg-pink-500/20 blur-3xl rounded-full"></div>
-                    
-                    <div class="flex items-center gap-5 relative z-10">
-                        <div id="currentChannelLogoWrapper" class="w-20 h-20 shrink-0 bg-white rounded-2xl flex items-center justify-center p-2.5 shadow-xl border-4 border-white/20 transform hover:scale-105 transition-transform duration-300">
-                            <img id="currentChannelLogo" src="" alt="" class="w-full h-full object-contain filter drop-shadow-sm hidden">
-                            <span id="currentFallbackTxt" class="text-slate-800 font-black text-2xl">TV</span>
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2 mb-1.5">
-                                <span class="flex h-2.5 w-2.5 relative">
-                                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75"></span>
-                                  <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-pink-500 shadow-[0_0_10px_rgba(236,72,153,0.8)]"></span>
-                                </span>
-                                <span class="text-xs font-bold text-pink-400 uppercase tracking-widest">Live Sekarang</span>
-                            </div>
-                            <h2 id="currentChannelName" class="text-3xl font-extrabold text-white">Pilih Channel</h2>
-                        </div>
+                <!-- Placeholder Card when Video is in PiP Mode -->
+                <div id="pipPlaceholder" class="hidden glass-panel rounded-[2rem] p-8 sm:p-12 aspect-video flex-col items-center justify-center text-center gap-4 border border-pink-500/30 shadow-[0_0_40px_rgba(236,72,153,0.12)]">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-pink-500/20 to-orange-400/20 border border-pink-400/30 flex items-center justify-center shadow-lg">
+                        <i data-lucide="picture-in-picture-2" class="w-8 h-8 text-pink-400"></i>
                     </div>
-                    <div class="flex gap-2 relative z-10">
-                        <button onclick="reloadPlayer()" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-all border border-white/20 shadow-lg flex items-center gap-2 font-semibold text-sm backdrop-blur-md active:scale-95">
-                            <i data-lucide="rotate-cw" class="w-4 h-4"></i> Muat Ulang
-                        </button>
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-bold text-white">Sedang diputar di jendela PiP</h3>
+                        <p class="text-xs sm:text-sm text-white/60 mt-1 max-w-md">Anda dapat menjelajahi daftar channel atau membuka tab lain sambil tetap menonton siaran.</p>
                     </div>
+                    <button onclick="exitPiP()" class="mt-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-orange-400 hover:opacity-95 text-white font-semibold text-sm shadow-lg transition-all active:scale-95 flex items-center gap-2">
+                        <i data-lucide="monitor" class="w-4 h-4"></i>
+                        Kembalikan ke Layar Utama
+                    </button>
                 </div>
             </div>
         </div>
@@ -189,36 +226,69 @@
 
     </main>
 
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] pointer-events-none flex flex-col items-center gap-2"></div>
+
     <script>
         let channels = [];
-        const GITHUB_RAW_URL = 'https://raw.githubusercontent.com/yogibagus/Daftar-Embed-LIVE-STREAM-Channel-TV-Indonesia/main/README.md';
+        const GITHUB_RAW_URLS = [
+            'https://raw.githubusercontent.com/yogibagus/Daftar-Embed-LIVE-STREAM-Channel-TV-Indonesia/main/README.md',
+            'https://raw.githubusercontent.com/yogibagus/Daftar-Embed-LIVE-STREAM-Channel-TV-Indonesia/master/README.md'
+        ];
 
-        // Known TV Channel Logos Map (Wikimedia Commons)
+        // Comprehensive Indonesian TV Channel Logos Map (Wikimedia Commons & Official Internet Logos)
         const channelLogos = {
             "RCTI": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/RCTI_2015.svg/256px-RCTI_2015.svg.png",
             "SCTV": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/SCTV_2022.svg/256px-SCTV_2022.svg.png",
             "TRANS TV": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Trans_TV_2013.svg/256px-Trans_TV_2013.svg.png",
             "TRANS7": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Trans7_2013.svg/256px-Trans7_2013.svg.png",
+            "TRANS 7": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Trans7_2013.svg/256px-Trans7_2013.svg.png",
             "INDOSIAR": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Indosiar_2014.svg/256px-Indosiar_2014.svg.png",
             "MNCTV": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/MNCTV_2010.svg/256px-MNCTV_2010.svg.png",
+            "MNC TV": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/MNCTV_2010.svg/256px-MNCTV_2010.svg.png",
             "GTV": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/GTV_2017.svg/256px-GTV_2017.svg.png",
+            "GLOBAL TV": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/GTV_2017.svg/256px-GTV_2017.svg.png",
             "ANTV": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/ANTV_2016.svg/256px-ANTV_2016.svg.png",
             "RTV": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/RTV_2014.svg/256px-RTV_2014.svg.png",
             "TVONE": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/TvOne_2017.svg/256px-TvOne_2017.svg.png",
+            "TV ONE": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/TvOne_2017.svg/256px-TvOne_2017.svg.png",
             "METRO TV": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/MetroTV_2010.svg/256px-MetroTV_2010.svg.png",
+            "METROTV": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/MetroTV_2010.svg/256px-MetroTV_2010.svg.png",
             "KOMPAS TV": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Kompas_TV_2016.svg/256px-Kompas_TV_2016.svg.png",
+            "KOMPASTV": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Kompas_TV_2016.svg/256px-Kompas_TV_2016.svg.png",
             "INEWS": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/INews_2017.svg/256px-INews_2017.svg.png",
             "NET": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/NET_2014.svg/256px-NET_2014.svg.png",
+            "MDTV": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/NET_2014.svg/256px-NET_2014.svg.png",
             "CNN INDONESIA": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/CNN_Indonesia_2015.svg/256px-CNN_Indonesia_2015.svg.png",
             "CNBC INDONESIA": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/CNBC_Indonesia_2018.svg/256px-CNBC_Indonesia_2018.svg.png",
-            "TVRI": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/TVRI_2019.svg/256px-TVRI_2019.svg.png"
+            "TVRI": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/TVRI_2019.svg/256px-TVRI_2019.svg.png",
+            "BTV": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/BTV_logo_2022.svg/256px-BTV_logo_2022.svg.png",
+            "BERITASATU": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/BTV_logo_2022.svg/256px-BTV_logo_2022.svg.png",
+            "NUSANTARA TV": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Nusantara_TV_logo.svg/256px-Nusantara_TV_logo.svg.png",
+            "GARUDA TV": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Garuda_TV_logo_2023.svg/256px-Garuda_TV_logo_2023.svg.png",
+            "JAWA POS TV": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Jawa_Pos_TV_2021.svg/256px-Jawa_Pos_TV_2021.svg.png",
+            "MOJI": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Moji_logo.svg/256px-Moji_logo.svg.png",
+            "MENTARI TV": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Mentari_TV_logo.svg/256px-Mentari_TV_logo.svg.png",
+            "SEA TODAY": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/SEA_Today_logo.svg/256px-SEA_Today_logo.svg.png",
+            "JAK TV": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Jak_TV_logo_2018.svg/256px-Jak_TV_logo_2018.svg.png",
+            "ELSHINTA TV": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Elshinta_TV_logo.svg/256px-Elshinta_TV_logo.svg.png",
+            "MAGNA CHANNEL": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Magna_Channel_logo.svg/256px-Magna_Channel_logo.svg.png"
         };
 
         let activeChannelId = null;
         let isFetching = false;
+        let pipMode = 'none'; // 'none' | 'document' | 'mini'
+        let pipWindow = null;
 
         const channelListContainer = document.getElementById('channelList');
         const tvPlayer = document.getElementById('tvPlayer');
+        const videoWrapper = document.getElementById('videoWrapper');
+        const playerOuterContainer = document.getElementById('playerOuterContainer');
+        const pipPlaceholder = document.getElementById('pipPlaceholder');
+        const miniPipHeader = document.getElementById('miniPipHeader');
+        const miniPipTitle = document.getElementById('miniPipTitle');
+        const pipToggleBtn = document.getElementById('pipToggleBtn');
+        const pipBtnLabel = document.getElementById('pipBtnLabel');
         const currentChannelName = document.getElementById('currentChannelName');
         const currentChannelLogo = document.getElementById('currentChannelLogo');
         const currentFallbackTxt = document.getElementById('currentFallbackTxt');
@@ -226,14 +296,35 @@
         const searchInput = document.getElementById('searchInput');
         const playerLoading = document.getElementById('playerLoading');
 
+        // Helper to show subtle toast notifications
+        function showToast(message) {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = 'bg-slate-900/90 backdrop-blur-md text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full border border-white/15 shadow-2xl flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-2';
+            toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-pink-400"></span><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('opacity-0', 'translate-y-2');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
         // Helper to find logo
         function getLogo(channelName) {
             const upperName = channelName.toUpperCase();
-            const key = Object.keys(channelLogos).find(k => upperName.includes(k));
+            // Sort keys by length descending so more specific matches (e.g. "CNN INDONESIA") match before shorter ones
+            const sortedKeys = Object.keys(channelLogos).sort((a, b) => b.length - a.length);
+            const key = sortedKeys.find(k => upperName.includes(k));
             return key ? channelLogos[key] : `https://ui-avatars.com/api/?name=${encodeURIComponent(channelName)}&background=random&color=fff&rounded=true&bold=true`;
         }
 
-        // Function 3: Table Parsing Logic (Unchanged core functionality)
+        // Table Parsing Logic
         function parseMarkdownTableToChannels(markdownText) {
             const lines = markdownText.split('\n');
             const extractedChannels = [];
@@ -261,8 +352,10 @@
                     if (!urlMatch) continue;
                     let url = urlMatch[1];
 
-                    let name = rawName.replace(/<[^>]*>?/gm, ''); 
-                    name = name.replace(/^[\d.\s]+/, ''); 
+                    // Strip HTML tags and markdown characters (*, _, ~, `)
+                    let name = rawName.replace(/<[^>]*>?/gm, '');
+                    name = name.replace(/[*_~`]/g, '');
+                    name = name.replace(/^[\d.\s]+/, '');
                     name = name.trim();
 
                     if (name && url && !processedUrls.has(url) && !url.includes('github.com')) {
@@ -279,18 +372,29 @@
             return extractedChannels;
         }
 
-        // Function 4 & 2: Fetch and Auto-Refresh
+        // Fetch and Auto-Refresh (with fallback branch support)
         async function fetchChannels() {
             if (isFetching) return;
             isFetching = true;
             
             const initialIcon = document.getElementById('refreshListIcon');
-            if(initialIcon) initialIcon.classList.add('animate-spin');
+            if (initialIcon) initialIcon.classList.add('animate-spin');
 
             try {
-                let response = await fetch(GITHUB_RAW_URL);
-                if (response.ok) {
-                    const markdownText = await response.text();
+                let markdownText = null;
+                for (const url of GITHUB_RAW_URLS) {
+                    try {
+                        const response = await fetch(url);
+                        if (response.ok) {
+                            markdownText = await response.text();
+                            break;
+                        }
+                    } catch (err) {
+                        console.warn(`Failed fetching ${url}:`, err);
+                    }
+                }
+
+                if (markdownText) {
                     const parsedChannels = parseMarkdownTableToChannels(markdownText);
                     
                     if (parsedChannels.length > 0) {
@@ -310,7 +414,7 @@
             } finally {
                 isFetching = false;
                 const currentIcon = document.getElementById('refreshListIcon');
-                if(currentIcon) currentIcon.classList.remove('animate-spin');
+                if (currentIcon) currentIcon.classList.remove('animate-spin');
             }
         }
 
@@ -395,6 +499,7 @@
             tvPlayer.src = channel.embedUrl;
             
             currentChannelName.textContent = channel.name;
+            if (miniPipTitle) miniPipTitle.textContent = channel.name;
             
             // Handle logo updating safely
             currentChannelLogo.src = channel.logo;
@@ -409,10 +514,166 @@
 
             renderChannels(getFilteredChannels(searchInput.value));
             
-            // Mobile: Scroll to top when selecting a channel
-            if (window.innerWidth < 1024) {
+            // Mobile: Scroll to top when selecting a channel (if not in PiP mode)
+            if (window.innerWidth < 1024 && pipMode === 'none') {
                 const mainArea = document.querySelector('main > div:first-child');
                 if (mainArea) mainArea.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function updatePiPButtonUI(active) {
+            if (!pipToggleBtn || !pipBtnLabel) return;
+            if (active) {
+                pipToggleBtn.classList.remove('bg-white/10', 'border-white/20');
+                pipToggleBtn.classList.add('bg-gradient-to-r', 'from-pink-500', 'to-orange-400', 'border-transparent', 'shadow-[0_0_20px_rgba(236,72,153,0.4)]');
+                pipBtnLabel.textContent = 'PiP Aktif';
+                const icon = document.getElementById('pipBtnIcon');
+                if (icon) {
+                    icon.classList.remove('text-pink-400');
+                    icon.classList.add('text-white');
+                }
+            } else {
+                pipToggleBtn.classList.add('bg-white/10', 'border-white/20');
+                pipToggleBtn.classList.remove('bg-gradient-to-r', 'from-pink-500', 'to-orange-400', 'border-transparent', 'shadow-[0_0_20px_rgba(236,72,153,0.4)]');
+                pipBtnLabel.textContent = 'PiP';
+                const icon = document.getElementById('pipBtnIcon');
+                if (icon) {
+                    icon.classList.add('text-pink-400');
+                    icon.classList.remove('text-white');
+                }
+            }
+        }
+
+        async function togglePiP() {
+            if (pipMode !== 'none') {
+                exitPiP();
+                return;
+            }
+
+            // Primary Method: Document Picture-in-Picture API
+            if ('documentPictureInPicture' in window) {
+                try {
+                    pipWindow = await window.documentPictureInPicture.requestWindow({
+                        width: 480,
+                        height: 270
+                    });
+
+                    // Copy stylesheets so the iframe & wrapper retain styling
+                    [...document.styleSheets].forEach((styleSheet) => {
+                        try {
+                            const cssRules = [...styleSheet.cssRules].map((rule) => rule.cssText).join('');
+                            const style = document.createElement('style');
+                            style.textContent = cssRules;
+                            pipWindow.document.head.appendChild(style);
+                        } catch (e) {
+                            if (styleSheet.href) {
+                                const link = document.createElement('link');
+                                link.rel = 'stylesheet';
+                                link.type = styleSheet.type;
+                                link.media = styleSheet.media;
+                                link.href = styleSheet.href;
+                                pipWindow.document.head.appendChild(link);
+                            }
+                        }
+                    });
+
+                    pipWindow.document.body.className = 'bg-black m-0 p-0 overflow-hidden w-screen h-screen flex items-center justify-center';
+                    
+                    // Move videoWrapper into PiP window
+                    videoWrapper.classList.remove('rounded-3xl', 'border', 'border-white/5');
+                    videoWrapper.classList.add('w-full', 'h-full');
+                    pipWindow.document.body.appendChild(videoWrapper);
+
+                    // Show placeholder in main slot
+                    playerOuterContainer.classList.add('hidden');
+                    pipPlaceholder.classList.remove('hidden');
+                    pipPlaceholder.classList.add('flex');
+
+                    pipMode = 'document';
+                    updatePiPButtonUI(true);
+                    showToast('Mode Picture-in-Picture aktif');
+
+                    // Restore iframe automatically when PiP window closes
+                    pipWindow.addEventListener('pagehide', () => {
+                        restoreFromDocumentPiP();
+                    }, { once: true });
+
+                    return;
+                } catch (err) {
+                    console.warn('Document PiP unavailable or blocked, falling back to floating mini-player:', err);
+                }
+            }
+
+            // Fallback Method: Floating Fixed Bottom-Right Mini-Player Card
+            activateMiniPiP();
+        }
+
+        function activateMiniPiP() {
+            pipMode = 'mini';
+            miniPipTitle.textContent = currentChannelName.textContent || 'TV Ku PiP';
+            
+            // Show placeholder in main layout
+            pipPlaceholder.classList.remove('hidden');
+            pipPlaceholder.classList.add('flex');
+
+            // Transform playerOuterContainer into floating bottom-right mini-player
+            playerOuterContainer.classList.remove('w-full', 'rounded-[2rem]', 'relative');
+            playerOuterContainer.classList.add(
+                'fixed', 'bottom-4', 'right-4', 'z-50',
+                'w-72', 'sm:w-96', 'rounded-2xl',
+                'shadow-[0_15px_50px_rgba(0,0,0,0.7)]', 'border-pink-500/40'
+            );
+            videoWrapper.classList.remove('rounded-3xl');
+            videoWrapper.classList.add('rounded-xl');
+            miniPipHeader.classList.remove('hidden');
+            miniPipHeader.classList.add('flex');
+
+            updatePiPButtonUI(true);
+            lucide.createIcons();
+            showToast('Mini-Player PiP aktif di pojok kanan bawah');
+        }
+
+        function restoreFromDocumentPiP() {
+            if (pipMode !== 'document') return;
+            videoWrapper.classList.add('rounded-3xl', 'border', 'border-white/5');
+            videoWrapper.classList.remove('w-full', 'h-full');
+            playerOuterContainer.appendChild(videoWrapper);
+
+            pipPlaceholder.classList.add('hidden');
+            pipPlaceholder.classList.remove('flex');
+            playerOuterContainer.classList.remove('hidden');
+
+            pipWindow = null;
+            pipMode = 'none';
+            updatePiPButtonUI(false);
+            showToast('Kembali ke layar utama');
+        }
+
+        function exitPiP() {
+            if (pipMode === 'document') {
+                if (pipWindow && !pipWindow.closed) {
+                    pipWindow.close(); // Triggers pagehide -> restoreFromDocumentPiP
+                } else {
+                    restoreFromDocumentPiP();
+                }
+            } else if (pipMode === 'mini') {
+                pipPlaceholder.classList.add('hidden');
+                pipPlaceholder.classList.remove('flex');
+
+                playerOuterContainer.classList.add('w-full', 'rounded-[2rem]', 'relative');
+                playerOuterContainer.classList.remove(
+                    'fixed', 'bottom-4', 'right-4', 'z-50',
+                    'w-72', 'sm:w-96', 'rounded-2xl',
+                    'shadow-[0_15px_50px_rgba(0,0,0,0.7)]', 'border-pink-500/40'
+                );
+                videoWrapper.classList.add('rounded-3xl');
+                videoWrapper.classList.remove('rounded-xl');
+                miniPipHeader.classList.add('hidden');
+                miniPipHeader.classList.remove('flex');
+
+                pipMode = 'none';
+                updatePiPButtonUI(false);
+                showToast('Kembali ke layar utama');
             }
         }
 
