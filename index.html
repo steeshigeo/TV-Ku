@@ -183,33 +183,15 @@
                     </div>
 
                     <!-- Unobstructed Player Wrapper for Native Right-Click PiP -->
-                    <div id="playerWrapper" class="w-full bg-black rounded-3xl overflow-hidden aspect-video relative shadow-inner border border-white/5">
-                        <!-- Loading Overlay (pointer-events-none when hidden so right-click always reaches player) -->
-                        <div id="playerLoading" class="absolute inset-0 flex items-center justify-center bg-black/85 backdrop-blur-sm z-20 transition-opacity pointer-events-none">
-                            <div class="flex flex-col items-center gap-4">
-                                <i data-lucide="loader-2" class="w-10 h-10 text-pink-500 animate-spin"></i>
-                                <span class="text-sm text-white/80 font-semibold tracking-wide bg-white/10 px-4 py-1.5 rounded-full border border-white/10">Menyiapkan siaran...</span>
-                            </div>
+                    <div id="playerCapsule" class="w-full bg-black rounded-3xl overflow-hidden aspect-video relative shadow-inner border border-white/5">
+                        <!-- Empty State Placeholder (Hidden completely via display:none once channel loads) -->
+                        <div id="emptyState" class="w-full h-full flex flex-col items-center justify-center bg-black/90 text-white/70 gap-3 p-6 text-center">
+                            <i data-lucide="tv" class="w-10 h-10 text-pink-400"></i>
+                            <span class="text-sm font-semibold tracking-wide">Pilih saluran TV di sebelah kanan untuk mulai menonton</span>
                         </div>
-                        
-                        <!-- Iframe Stream Player (Clean attributes for native contextmenu / right-click PiP) -->
-                        <iframe 
-                            id="tvPlayer" 
-                            class="w-full h-full relative z-10 bg-black" 
-                            src="" 
-                            frameborder="0" 
-                            allow="autoplay; fullscreen; picture-in-picture; encrypted-media" 
-                            allowfullscreen>
-                        </iframe>
 
-                        <!-- Direct HLS / MP4 Native Video Player -->
-                        <video 
-                            id="directVideoPlayer" 
-                            class="hidden w-full h-full relative z-10 bg-black object-contain" 
-                            controls 
-                            playsinline 
-                            autoplay>
-                        </video>
+                        <!-- Completely Unobstructed Mount Container (Zero overlays, watermarks, or pointer traps) -->
+                        <div id="playerMount" class="hidden w-full h-full bg-black"></div>
                     </div>
                 </div>
 
@@ -359,6 +341,7 @@
 
         let activeChannelId = null;
         let currentStreamMode = 'iframe'; // 'iframe' | 'direct'
+        let activeVideoElement = null;
         let hlsInstance = null;
         let isFetching = false;
         let hasUserInteracted = false;
@@ -369,9 +352,9 @@
 
         // DOM Elements
         const channelListContainer = document.getElementById('channelList');
-        const tvPlayer = document.getElementById('tvPlayer');
-        const directVideoPlayer = document.getElementById('directVideoPlayer');
-        const playerWrapper = document.getElementById('playerWrapper');
+        const playerCapsule = document.getElementById('playerCapsule');
+        const emptyState = document.getElementById('emptyState');
+        const playerMount = document.getElementById('playerMount');
         const playerOuterContainer = document.getElementById('playerOuterContainer');
         const pipPlaceholder = document.getElementById('pipPlaceholder');
         const miniPipHeader = document.getElementById('miniPipHeader');
@@ -384,7 +367,6 @@
         const streamTypeBadge = document.getElementById('streamTypeBadge');
         const channelCount = document.getElementById('channelCount');
         const searchInput = document.getElementById('searchInput');
-        const playerLoading = document.getElementById('playerLoading');
 
         // Toast Feedback Helper
         function showToast(message) {
@@ -413,21 +395,71 @@
             return key ? channelLogos[key] : `https://ui-avatars.com/api/?name=${encodeURIComponent(channelName)}&background=ec4899&color=fff&rounded=true&bold=true`;
         }
 
-        // Prepare Embed URL with Autoplay & Unmuted Query Parameters
-        function prepareAutoplayUnmutedUrl(rawUrl) {
+        // Build Provider-Specific Auto-Play & Auto-Unmute URL Safely
+        function buildAutoplayUnmutedUrl(rawUrl) {
             try {
-                const urlObj = new URL(rawUrl);
-                urlObj.searchParams.set('autoplay', '1');
-                urlObj.searchParams.set('mute', '0');
-                urlObj.searchParams.set('muted', '0');
+                // Clean trailing dangling '&' or '?' (e.g., Vidio embed links) before parsing
+                const sanitized = rawUrl.trim().replace(/[?&]+$/, '');
+                const urlObj = new URL(sanitized);
+                const host = urlObj.hostname.toLowerCase();
+
+                if (host.includes('vidio.com')) {
+                    urlObj.searchParams.set('autoplay', 'true');
+                    urlObj.searchParams.set('mute', 'false');
+                    urlObj.searchParams.set('player_only', 'true');
+                    urlObj.searchParams.set('live_chat', 'false');
+                } else if (host.includes('dailymotion.com') || host.includes('dai.ly')) {
+                    urlObj.searchParams.set('autoplay', '1');
+                    urlObj.searchParams.set('autoPlay', '1');
+                    urlObj.searchParams.set('mute', '0');
+                } else if (host.includes('youtube.com') || host.includes('youtu.be')) {
+                    urlObj.searchParams.set('autoplay', '1');
+                    urlObj.searchParams.set('mute', '0');
+                    urlObj.searchParams.set('enablejsapi', '1');
+                } else {
+                    urlObj.searchParams.set('autoplay', '1');
+                    urlObj.searchParams.set('mute', '0');
+                    urlObj.searchParams.set('muted', 'false');
+                }
+
                 return urlObj.toString();
             } catch (e) {
-                const separator = rawUrl.includes('?') ? '&' : '?';
-                const cleaned = rawUrl
-                    .replace(/([?&])(autoplay|mute|muted)=[^&]*/gi, '$1')
-                    .replace(/[?&]+$/, '');
-                return `${cleaned}${separator}autoplay=1&mute=0&muted=0`;
+                const cleaned = rawUrl.trim().replace(/[?&]+$/, '');
+                const sep = cleaned.includes('?') ? '&' : '?';
+                return `${cleaned}${sep}autoplay=1&mute=0&muted=false`;
             }
+        }
+
+        // Send Cross-Player Unmute & Play postMessage Commands on Iframe Load
+        function dispatchUnmutePostMessages(iframeEl) {
+            if (!iframeEl || !iframeEl.contentWindow) return;
+            const win = iframeEl.contentWindow;
+            const messages = [
+                // Dailymotion Player API
+                { command: 'muted', parameters: [false] },
+                { command: 'volume', parameters: [1] },
+                { command: 'play', parameters: [] },
+                // YouTube IFrame API
+                { event: 'command', func: 'unMute', args: [] },
+                { event: 'command', func: 'setVolume', args: [100] },
+                { event: 'command', func: 'playVideo', args: [] },
+                // Vimeo & Player.js Standard API
+                { method: 'setMuted', value: false },
+                { method: 'setVolume', value: 1 },
+                { method: 'play' },
+                { context: 'player.js', method: 'unmute' },
+                { context: 'player.js', method: 'setVolume', value: 100 },
+                { context: 'player.js', method: 'play' }
+            ];
+
+            messages.forEach((msg) => {
+                try {
+                    win.postMessage(JSON.stringify(msg), '*');
+                    win.postMessage(msg, '*');
+                } catch (err) {
+                    // Ignore cross-origin frame restrictions
+                }
+            });
         }
 
         // Strict Channel-Only Markdown Table Parser
@@ -583,39 +615,26 @@
             fetchChannels(false);
             setInterval(() => fetchChannels(false), 300000); // Auto-refresh every 5 minutes
 
-            // Automatically unmute direct video on first user interaction if initial autoplay was muted by browser policy
+            // One-time gesture listener to unmute or reload with sound if initial autoplay occurred before user interaction
             const unlockAudioOnFirstGesture = () => {
+                const wasUninteracted = !hasUserInteracted;
                 hasUserInteracted = true;
-                if (currentStreamMode === 'direct' && directVideoPlayer && directVideoPlayer.muted) {
-                    directVideoPlayer.muted = false;
-                    directVideoPlayer.removeAttribute('muted');
-                    directVideoPlayer.volume = 1.0;
-                    directVideoPlayer.play().catch(() => {});
+
+                if (currentStreamMode === 'direct' && activeVideoElement) {
+                    activeVideoElement.defaultMuted = false;
+                    activeVideoElement.muted = false;
+                    activeVideoElement.removeAttribute('muted');
+                    activeVideoElement.volume = 1.0;
+                    activeVideoElement.play().catch(() => {});
+                } else if (wasUninteracted && activeChannelId) {
+                    const currentCh = channels.find(c => c.id === activeChannelId);
+                    if (currentCh) {
+                        selectChannel(currentCh, true);
+                    }
                 }
             };
             window.addEventListener('pointerdown', unlockAudioOnFirstGesture, { once: true });
             window.addEventListener('keydown', unlockAudioOnFirstGesture, { once: true });
-
-            tvPlayer.addEventListener('load', () => {
-                if (currentStreamMode === 'iframe') {
-                    playerLoading.style.display = 'none';
-                }
-            });
-
-            // Native PiP close listeners
-            directVideoPlayer.addEventListener('leavepictureinpicture', () => {
-                pipMode = 'none';
-                setPipButtonUI(false);
-            });
-            directVideoPlayer.addEventListener('webkitpresentationmodechanged', () => {
-                if (directVideoPlayer.webkitPresentationMode !== 'picture-in-picture') {
-                    pipMode = 'none';
-                    setPipButtonUI(false);
-                } else {
-                    pipMode = 'native';
-                    setPipButtonUI(true);
-                }
-            });
         }
 
         function renderChannels(channelsToRender) {
@@ -654,7 +673,7 @@
 
                 const card = document.createElement('div');
                 card.className = `group cursor-pointer rounded-2xl p-3 flex items-center gap-3.5 transition-all duration-300 relative border ${cardClasses}`;
-                card.onclick = () => selectChannel(channel, true);
+                card.addEventListener('click', () => selectChannel(channel, true));
 
                 card.innerHTML = `
                     <div class="w-14 h-11 shrink-0 bg-white rounded-xl p-1.5 flex items-center justify-center relative overflow-hidden shadow-md">
@@ -706,30 +725,15 @@
                 hlsInstance.destroy();
                 hlsInstance = null;
             }
-            directVideoPlayer.pause();
-            directVideoPlayer.removeAttribute('src');
-            directVideoPlayer.load();
-        }
-
-        // Play Direct Video with Auto-Unmute & Autoplay Policy Fallback
-        function startDirectVideoPlayback(isUserTriggered) {
-            directVideoPlayer.removeAttribute('muted');
-            directVideoPlayer.muted = false;
-            directVideoPlayer.volume = 1.0;
-
-            const playPromise = directVideoPlayer.play();
-            if (playPromise !== undefined) {
-                playPromise.catch(() => {
-                    // Browser blocked initial unmuted autoplay prior to user click; start muted and unmute on first click
-                    if (!isUserTriggered && !hasUserInteracted) {
-                        directVideoPlayer.muted = true;
-                        directVideoPlayer.play().catch(() => {});
-                    }
-                });
+            if (activeVideoElement) {
+                activeVideoElement.pause();
+                activeVideoElement.removeAttribute('src');
+                activeVideoElement.load();
+                activeVideoElement = null;
             }
         }
 
-        // Select & Play Channel with Auto-Unmute + Autoplay
+        // Synchronous Channel Selection & Unobstructed Player Mounting
         function selectChannel(channel, isUserTriggered = true) {
             if (isUserTriggered) {
                 hasUserInteracted = true;
@@ -749,58 +753,88 @@
                 currentFallbackTxt.textContent = channel.name.substring(0, 3).toUpperCase();
             };
 
+            // Hide empty state completely so right-clicks go straight to the player
+            emptyState.style.display = 'none';
+            playerMount.classList.remove('hidden');
+
+            cleanupDirectHls();
+
             if (isDirectVideoStream(channel.embedUrl)) {
                 currentStreamMode = 'direct';
                 streamTypeBadge.textContent = 'HLS DIRECT';
                 streamTypeBadge.classList.remove('hidden');
 
-                tvPlayer.src = '';
-                tvPlayer.classList.add('hidden');
-                directVideoPlayer.classList.remove('hidden');
-                playerLoading.style.display = 'flex';
+                const video = document.createElement('video');
+                video.className = 'w-full h-full bg-black object-contain';
+                video.controls = true;
+                video.playsInline = true;
+                video.autoplay = true;
+                video.defaultMuted = false;
+                video.muted = false;
+                video.volume = 1.0;
 
-                cleanupDirectHls();
+                video.addEventListener('leavepictureinpicture', () => {
+                    pipMode = 'none';
+                    setPipButtonUI(false);
+                });
+                video.addEventListener('webkitpresentationmodechanged', () => {
+                    if (video.webkitPresentationMode !== 'picture-in-picture') {
+                        pipMode = 'none';
+                        setPipButtonUI(false);
+                    } else {
+                        pipMode = 'native';
+                        setPipButtonUI(true);
+                    }
+                });
 
-                // Explicitly set unmuted state synchronously inside the click gesture
-                directVideoPlayer.removeAttribute('muted');
-                directVideoPlayer.muted = false;
-                directVideoPlayer.volume = 1.0;
+                activeVideoElement = video;
+                playerMount.replaceChildren(video);
+
+                const triggerPlay = () => {
+                    video.defaultMuted = false;
+                    video.muted = false;
+                    video.volume = 1.0;
+                    const p = video.play();
+                    if (p !== undefined) {
+                        p.catch(() => {
+                            if (!isUserTriggered && !hasUserInteracted) {
+                                video.muted = true;
+                                video.play().catch(() => {});
+                            }
+                        });
+                    }
+                };
 
                 if (/\.m3u8(\?.*)?$/i.test(channel.embedUrl) && window.Hls && Hls.isSupported()) {
                     hlsInstance = new Hls();
                     hlsInstance.loadSource(channel.embedUrl);
-                    hlsInstance.attachMedia(directVideoPlayer);
-                    hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
-                        playerLoading.style.display = 'none';
-                        startDirectVideoPlayback(isUserTriggered);
-                    });
+                    hlsInstance.attachMedia(video);
+                    hlsInstance.on(Hls.Events.MANIFEST_PARSED, triggerPlay);
                     hlsInstance.on(Hls.Events.ERROR, (event, data) => {
-                        if (data.fatal) {
-                            playerLoading.style.display = 'none';
-                            showToast('Stream HLS gagal dimuat');
-                        }
+                        if (data.fatal) showToast('Stream HLS gagal dimuat');
                     });
                 } else {
-                    directVideoPlayer.src = channel.embedUrl;
-                    directVideoPlayer.onloadedmetadata = () => {
-                        playerLoading.style.display = 'none';
-                        startDirectVideoPlayback(isUserTriggered);
-                    };
-                    startDirectVideoPlayback(isUserTriggered);
+                    video.src = channel.embedUrl;
+                    triggerPlay();
                 }
             } else {
                 currentStreamMode = 'iframe';
                 streamTypeBadge.textContent = 'EMBED';
                 streamTypeBadge.classList.remove('hidden');
 
-                cleanupDirectHls();
-                directVideoPlayer.classList.add('hidden');
-                tvPlayer.classList.remove('hidden');
-                playerLoading.style.display = 'flex';
+                // Build a clean, fresh iframe synchronously inside user gesture without sandbox/referrerpolicy
+                const iframe = document.createElement('iframe');
+                iframe.className = 'w-full h-full bg-black border-0';
+                iframe.setAttribute('allow', 'autoplay *; fullscreen *; picture-in-picture *; encrypted-media *');
+                iframe.setAttribute('allowfullscreen', '');
+                iframe.src = buildAutoplayUnmutedUrl(channel.embedUrl);
 
-                tvPlayer.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media');
-                tvPlayer.setAttribute('allowfullscreen', '');
-                tvPlayer.src = prepareAutoplayUnmutedUrl(channel.embedUrl);
+                iframe.onload = () => {
+                    dispatchUnmutePostMessages(iframe);
+                    setTimeout(() => dispatchUnmutePostMessages(iframe), 600);
+                };
+
+                playerMount.replaceChildren(iframe);
             }
 
             renderChannels(getFilteredChannels(searchInput.value));
@@ -871,9 +905,9 @@
             }
 
             // 1. Direct <video> (.m3u8 / .mp4) -> Native System PiP
-            if (currentStreamMode === 'direct' && !directVideoPlayer.classList.contains('hidden')) {
+            if (currentStreamMode === 'direct' && activeVideoElement) {
                 try {
-                    const ok = await enterNativeSystemPiP(directVideoPlayer);
+                    const ok = await enterNativeSystemPiP(activeVideoElement);
                     if (ok) {
                         pipMode = 'native';
                         setPipButtonUI(true);
@@ -912,9 +946,9 @@
                     });
 
                     docPipWindow.document.body.className = 'bg-black m-0 p-0 overflow-hidden w-screen h-screen flex items-center justify-center';
-                    playerWrapper.classList.remove('rounded-3xl', 'border', 'border-white/5');
-                    playerWrapper.classList.add('w-full', 'h-full');
-                    docPipWindow.document.body.appendChild(playerWrapper);
+                    playerCapsule.classList.remove('rounded-3xl', 'border', 'border-white/5');
+                    playerCapsule.classList.add('w-full', 'h-full');
+                    docPipWindow.document.body.appendChild(playerCapsule);
 
                     playerOuterContainer.classList.add('hidden');
                     pipPlaceholder.classList.remove('hidden');
@@ -951,8 +985,8 @@
                 'w-72', 'sm:w-96', 'rounded-2xl',
                 'shadow-[0_15px_50px_rgba(0,0,0,0.75)]', 'border-pink-500/40'
             );
-            playerWrapper.classList.remove('rounded-3xl');
-            playerWrapper.classList.add('rounded-xl');
+            playerCapsule.classList.remove('rounded-3xl');
+            playerCapsule.classList.add('rounded-xl');
             miniPipHeader.classList.remove('hidden');
             miniPipHeader.classList.add('flex');
 
@@ -963,9 +997,9 @@
 
         function restoreFromDocumentPiP() {
             if (pipMode !== 'document') return;
-            playerWrapper.classList.add('rounded-3xl', 'border', 'border-white/5');
-            playerWrapper.classList.remove('w-full', 'h-full');
-            playerOuterContainer.appendChild(playerWrapper);
+            playerCapsule.classList.add('rounded-3xl', 'border', 'border-white/5');
+            playerCapsule.classList.remove('w-full', 'h-full');
+            playerOuterContainer.appendChild(playerCapsule);
 
             pipPlaceholder.classList.add('hidden');
             pipPlaceholder.classList.remove('flex');
@@ -978,7 +1012,7 @@
 
         async function exitPiP() {
             if (pipMode === 'native') {
-                await exitNativeSystemPiP(directVideoPlayer);
+                if (activeVideoElement) await exitNativeSystemPiP(activeVideoElement);
                 pipMode = 'none';
                 setPipButtonUI(false);
             } else if (pipMode === 'document') {
@@ -997,8 +1031,8 @@
                     'w-72', 'sm:w-96', 'rounded-2xl',
                     'shadow-[0_15px_50px_rgba(0,0,0,0.75)]', 'border-pink-500/40'
                 );
-                playerWrapper.classList.add('rounded-3xl');
-                playerWrapper.classList.remove('rounded-xl');
+                playerCapsule.classList.add('rounded-3xl');
+                playerCapsule.classList.remove('rounded-xl');
                 miniPipHeader.classList.add('hidden');
                 miniPipHeader.classList.remove('flex');
 
@@ -1053,14 +1087,7 @@
             const activeCh = channels.find(c => c.id === activeChannelId);
             if (activeCh) {
                 selectChannel(activeCh, true);
-                return;
             }
-            const currentSrc = tvPlayer.src;
-            tvPlayer.src = '';
-            playerLoading.style.display = 'flex';
-            setTimeout(() => {
-                tvPlayer.src = currentSrc;
-            }, 250);
         }
 
         function getFilteredChannels(query) {
