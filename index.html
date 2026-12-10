@@ -68,6 +68,19 @@
             -webkit-backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 255, 255, 0.09);
         }
+
+        @keyframes pulseRing {
+            0%, 100% {
+                box-shadow: 0 0 0 2px rgba(236, 72, 153, 0.8), 0 0 35px rgba(236, 72, 153, 0.45);
+            }
+            50% {
+                box-shadow: 0 0 0 5px rgba(251, 146, 60, 0.95), 0 0 55px rgba(236, 72, 153, 0.65);
+            }
+        }
+
+        .safari-pip-highlight {
+            animation: pulseRing 1.6s ease-in-out infinite;
+        }
     </style>
 </head>
 <body class="bg-gradient-to-br from-indigo-950 via-purple-950 to-slate-950 text-white font-sans h-screen flex flex-col overflow-hidden selection:bg-pink-500 selection:text-white">
@@ -102,11 +115,18 @@
         </div>
         
         <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Custom Stream (.m3u8) Button -->
+            <button onclick="openCustomUrlModal()" class="px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white/90 hover:text-white transition-all border border-white/15 shadow-inner flex items-center gap-1.5 font-medium text-xs sm:text-sm active:scale-95" title="Putar Custom Stream (.m3u8 / .mp4 / Embed)">
+                <i data-lucide="radio" class="w-4 h-4 text-orange-300 shrink-0"></i>
+                <span class="hidden md:inline">Custom Stream (.m3u8)</span>
+                <span class="md:hidden">.m3u8</span>
+            </button>
+
             <!-- Search Input -->
             <div class="relative group">
                 <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/50 group-focus-within:text-pink-400 transition-colors"></i>
                 <input type="text" id="searchInput" placeholder="Cari channel..." 
-                    class="bg-black/25 border border-white/10 rounded-full pl-10 pr-4 py-2 sm:py-2.5 focus:outline-none focus:border-pink-500 focus:ring-1 focus:ring-pink-500 text-white placeholder-white/40 w-36 sm:w-64 transition-all shadow-inner font-medium text-xs sm:text-sm">
+                    class="bg-black/25 border border-white/10 rounded-full pl-10 pr-4 py-2 sm:py-2.5 focus:outline-none focus:border-pink-500 focus:ring-1 focus:ring-pink-500 text-white placeholder-white/40 w-32 sm:w-56 md:w-64 transition-all shadow-inner font-medium text-xs sm:text-sm">
             </div>
 
             <!-- Manual GitHub Sync Button -->
@@ -146,28 +166,10 @@
                         </div>
                     </div>
 
-                    <!-- Right Header Action Buttons: Stream URL, PiP, Muat Ulang -->
+                    <!-- Right Header Action Buttons: Smart All-in-One PiP & Muat Ulang -->
                     <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 relative z-10 shrink-0">
-                        <!-- Custom Stream URL Button -->
-                        <button onclick="openCustomUrlModal()" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 hover:text-white transition-all border border-white/15 shadow-lg flex items-center gap-2 font-medium text-xs sm:text-sm backdrop-blur-md active:scale-95" title="Masukkan Custom Stream URL (.m3u8 / .mp4 / Embed)">
-                            <i data-lucide="link-2" class="w-4 h-4 text-orange-300"></i>
-                            <span>Stream URL</span>
-                        </button>
-
-                        <!-- Primary Floating PiP Button (Zero Screen-Share) -->
-                        <button id="pipToggleBtn" onclick="togglePiP()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-pink-500/20 to-orange-400/20 hover:from-pink-500/35 hover:to-orange-400/35 text-white transition-all border border-pink-400/40 hover:border-pink-400 shadow-lg flex items-center gap-2 font-semibold text-xs sm:text-sm backdrop-blur-md active:scale-95" title="Buka di Jendela Picture-in-Picture Mengambang (Tanpa Screen Share)">
-                            <i data-lucide="picture-in-picture-2" id="pipToggleIcon" class="w-4 h-4 text-pink-400"></i>
-                            <span id="pipToggleLabel">PiP</span>
-                        </button>
-
-                        <!-- Reload Stream -->
-                        <button onclick="reloadPlayer()" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 hover:text-white transition-all border border-white/15 shadow-lg flex items-center gap-2 font-medium text-xs sm:text-sm backdrop-blur-md active:scale-95" title="Muat Ulang Siaran">
-                            <i data-lucide="rotate-cw" class="w-4 h-4"></i>
-                            <span class="hidden sm:inline">Muat Ulang</span>
-                    <!-- Right Header Action Buttons: PiP & Muat Ulang -->
-                    <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 relative z-10 shrink-0">
-                        <!-- Primary PiP Button (Native macOS PiP for HLS / Document PiP & Mini-Player for Embeds) -->
-                        <button id="pipToggleBtn" onclick="togglePiP()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-pink-500/20 to-orange-400/20 hover:from-pink-500/35 hover:to-orange-400/35 text-white transition-all border border-pink-400/40 hover:border-pink-400 shadow-lg flex items-center gap-2 font-semibold text-xs sm:text-sm backdrop-blur-md active:scale-95" title="Putar dalam Mode Picture-in-Picture (Mengambang)">
+                        <!-- Smart All-in-One PiP Button (Zero Screen-Share) -->
+                        <button id="pipToggleBtn" onclick="togglePiP()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-pink-500/25 to-orange-400/25 hover:from-pink-500/40 hover:to-orange-400/40 text-white transition-all border border-pink-400/45 hover:border-pink-400 shadow-lg flex items-center gap-2 font-semibold text-xs sm:text-sm backdrop-blur-md active:scale-95" title="Putar dalam Mode Picture-in-Picture (macOS & Multitasking)">
                             <i data-lucide="picture-in-picture-2" id="pipToggleIcon" class="w-4 h-4 text-pink-400"></i>
                             <span id="pipToggleLabel">PiP</span>
                         </button>
@@ -180,10 +182,39 @@
                     </div>
                 </div>
 
-                <!-- Clean Rounded Glassmorphism Video Capsule (No External Playback Bars) -->
+                <!-- Safari macOS / Non-Document-PiP Helper Banner (Revealed cleanly when PiP is clicked on Safari) -->
+                <div id="safariPipBanner" class="hidden glass-panel bg-slate-900/90 rounded-2xl p-3.5 sm:p-4 border border-pink-400/45 shadow-[0_10px_30px_rgba(236,72,153,0.2)] flex-col md:flex-row md:items-center justify-between gap-3 transition-all duration-300">
+                    <div class="flex items-start sm:items-center gap-3">
+                        <div class="p-2 rounded-xl bg-gradient-to-br from-pink-500/25 to-orange-400/25 border border-pink-400/30 shrink-0 mt-0.5 sm:mt-0">
+                            <i data-lucide="mouse-pointer-click" class="w-5 h-5 text-pink-400"></i>
+                        </div>
+                        <div class="text-xs sm:text-sm">
+                            <p class="font-bold text-white">
+                                Safari macOS: <span class="font-medium text-pink-200">Klik kanan 2x pada video &rarr; pilih <span class="underline decoration-pink-400">Enter Picture in Picture</span></span>
+                            </p>
+                            <p class="text-[11px] text-white/60 mt-0.5">Atau gunakan jendela mengambang / mini-player di samping untuk multitasking:</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 shrink-0 pl-10 md:pl-0">
+                        <button onclick="openFloatingPopoutWindow()" class="px-3 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-orange-400 hover:opacity-95 text-white font-semibold text-xs shadow-md flex items-center gap-1.5 transition-all active:scale-95">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            <span>Buka Jendela Mengambang</span>
+                        </button>
+                        <button onclick="activateMiniPlayerFromBanner()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 font-semibold text-xs border border-white/15 flex items-center gap-1.5 transition-all active:scale-95">
+                            <i data-lucide="minimize-2" class="w-3.5 h-3.5 text-orange-300"></i>
+                            <span>Mini-Player</span>
+                        </button>
+                        <button onclick="dismissSafariPipBanner()" class="p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white transition-colors" title="Tutup Panduan">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Clean Rounded Glassmorphism Video Capsule (No External Playback Control Bars) -->
                 <div id="playerOuterContainer" class="glass-panel p-2 sm:p-3 rounded-[2rem] w-full shadow-[0_0_45px_rgba(236,72,153,0.16)] relative transition-all duration-300">
                     
-                    <!-- Mini-Player Top Bar (Shown ONLY in In-Page Mini-Player Fallback Mode) -->
+                    <!-- Mini-Player Top Bar (Shown ONLY in In-Page Mini-Player Mode) -->
                     <div id="miniPipHeader" class="hidden items-center justify-between px-3 py-2 mb-1.5 bg-slate-900/95 rounded-2xl border border-white/10">
                         <div class="flex items-center gap-2 min-w-0">
                             <span class="w-2 h-2 rounded-full bg-pink-500 animate-pulse shrink-0"></span>
@@ -199,7 +230,7 @@
                         </div>
                     </div>
 
-                    <!-- Croppable Player Wrapper (#playerWrapper) -->
+                    <!-- Player Wrapper (#playerWrapper) -->
                     <div id="playerWrapper" class="w-full bg-black rounded-3xl overflow-hidden aspect-video relative shadow-inner border border-white/5">
                         <!-- Loading Overlay -->
                         <div id="playerLoading" class="absolute inset-0 flex items-center justify-center bg-black/85 backdrop-blur-sm z-20 transition-opacity">
@@ -209,13 +240,14 @@
                             </div>
                         </div>
                         
-                        <!-- Iframe Stream Player -->
+                        <!-- Iframe Stream Player with referrerpolicy="no-referrer" for GitHub Pages Compatibility -->
                         <iframe 
                             id="tvPlayer" 
                             class="w-full h-full relative z-10 bg-black" 
                             src="" 
                             frameborder="0" 
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                            referrerpolicy="no-referrer"
+                            allow="autoplay; fullscreen; picture-in-picture; encrypted-media" 
                             allowfullscreen>
                         </iframe>
 
@@ -230,14 +262,14 @@
                     </div>
                 </div>
 
-                <!-- Placeholder Card when Video is Popped Out in PiP -->
+                <!-- Placeholder Card when Video is Popped Out in PiP / Floating Window -->
                 <div id="pipPlaceholder" class="hidden glass-panel rounded-[2rem] p-8 sm:p-12 aspect-video flex-col items-center justify-center text-center gap-4 border border-pink-500/30 shadow-[0_0_40px_rgba(236,72,153,0.12)]">
                     <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-pink-500/20 to-orange-400/20 border border-pink-400/30 flex items-center justify-center shadow-lg">
                         <i data-lucide="picture-in-picture-2" class="w-8 h-8 text-pink-400"></i>
                     </div>
                     <div>
                         <h3 class="text-lg sm:text-xl font-bold text-white">Siaran Sedang Diputar di Mode PiP</h3>
-                        <p class="text-xs sm:text-sm text-white/60 mt-1 max-w-md">Anda dapat berpindah jendela atau memilih channel lain sambil tetap menonton siaran.</p>
+                        <p class="text-xs sm:text-sm text-white/60 mt-1 max-w-md">Anda dapat berpindah aplikasi macOS atau memilih channel lain sambil tetap menonton siaran.</p>
                     </div>
                     <button onclick="exitPiP()" class="mt-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-orange-400 hover:opacity-95 text-white font-semibold text-sm shadow-lg transition-all active:scale-95 flex items-center gap-2">
                         <i data-lucide="monitor" class="w-4 h-4"></i>
@@ -273,14 +305,14 @@
             <div class="flex items-center justify-between mb-4">
                 <h3 class="text-lg font-bold text-white flex items-center gap-2">
                     <i data-lucide="radio" class="w-5 h-5 text-pink-400"></i>
-                    Putar Custom Stream URL
+                    Putar Custom Stream (.m3u8)
                 </h3>
                 <button onclick="closeCustomUrlModal()" class="p-1.5 rounded-lg hover:bg-white/10 text-white/70 hover:text-white">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
             <p class="text-xs text-white/65 mb-4 leading-relaxed">
-                Masukkan URL siaran langsung (<code class="text-pink-300">.m3u8</code>, <code class="text-pink-300">.mp4</code>, atau URL embed). Link <code class="text-pink-300">.m3u8</code> / <code class="text-pink-300">.mp4</code> mendukung PiP sistem bawaan macOS secara langsung di semua browser.
+                Masukkan URL siaran langsung (<code class="text-pink-300">.m3u8</code>, <code class="text-pink-300">.mp4</code>, atau URL embed). Link <code class="text-pink-300">.m3u8</code> / <code class="text-pink-300">.mp4</code> langsung mendukung PiP sistem bawaan macOS di Safari maupun Chrome.
             </p>
             <div class="space-y-3">
                 <div>
@@ -380,8 +412,9 @@
         let isFetching = false;
 
         // PiP State Management
-        let pipMode = 'none'; // 'none' | 'native' | 'document' | 'mini'
+        let pipMode = 'none'; // 'none' | 'native' | 'document' | 'popout' | 'mini'
         let popoutWindow = null;
+        let popoutPollTimer = null;
 
         // DOM Elements
         const channelListContainer = document.getElementById('channelList');
@@ -389,6 +422,7 @@
         const directVideoPlayer = document.getElementById('directVideoPlayer');
         const playerWrapper = document.getElementById('playerWrapper');
         const playerOuterContainer = document.getElementById('playerOuterContainer');
+        const safariPipBanner = document.getElementById('safariPipBanner');
         const pipPlaceholder = document.getElementById('pipPlaceholder');
         const miniPipHeader = document.getElementById('miniPipHeader');
         const miniPipTitle = document.getElementById('miniPipTitle');
@@ -418,7 +452,7 @@
             setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-2');
                 setTimeout(() => toast.remove(), 300);
-            }, 3000);
+            }, 3200);
         }
 
         // Match Channel Logo from Dictionary or Generate Fallback Avatar
@@ -436,7 +470,6 @@
             const processedUrls = new Set();
             let idCounter = 1;
 
-            // Blacklist for GitHub README badges, headers, and non-channel links
             const nonChannelNameBlacklist = /made[\s-]*with[\s-]*markdown|github|forks|stars|ask[\s-]*me[\s-]*anything|license|badge|shields|tambah\s*channel|nama\s*channel|by-nc/i;
             const blockedDomains = [
                 'shields.io',
@@ -457,7 +490,6 @@
 
             const extractFirstValidUrl = (cellText) => {
                 if (!cellText || cellText === '-') return null;
-                // Skip pure Markdown image badges like ![...](...) or [![...](...)](...)
                 if (/^\s*\[?!\[/.test(cellText)) return null;
                 const urlMatch = cellText.match(/(https?:\/\/[^\s"'<>)]+)/i);
                 if (!urlMatch) return null;
@@ -467,13 +499,11 @@
 
             for (const line of lines) {
                 const trimmedLine = line.trim();
-                // Only process Markdown table rows containing http links
                 if (!trimmedLine || !trimmedLine.includes('|') || !trimmedLine.includes('http')) continue;
 
                 // Skip Markdown table separator rows (e.g., | --- | --- |)
                 if (/^\|?[\s:-]+\|/.test(trimmedLine)) continue;
 
-                // Split columns and strip leading/trailing empty cells from outer pipes
                 const rawCells = trimmedLine.split('|').map(col => col.trim());
                 if (rawCells.length > 0 && rawCells[0] === '') rawCells.shift();
                 if (rawCells.length > 0 && rawCells[rawCells.length - 1] === '') rawCells.pop();
@@ -482,7 +512,6 @@
 
                 // Column 0 is strictly "Nama Channel"
                 const rawChannelCol = rawCells[0];
-                // Reject if column 0 is an image badge or empty
                 if (!rawChannelCol || rawChannelCol.includes('![') || rawChannelCol.includes('<img')) continue;
 
                 const cleanName = rawChannelCol
@@ -494,10 +523,11 @@
 
                 if (!cleanName || nonChannelNameBlacklist.test(cleanName)) continue;
 
-                // Extract primary URL from column 1 ("URL"), fallback to column 4 ("URL Alternatif") if column 1 is "-" or invalid
-                let streamUrl = extractFirstValidUrl(rawCells[1]);
-                if (!streamUrl && rawCells.length >= 5) {
-                    streamUrl = extractFirstValidUrl(rawCells[4]);
+                // Find first valid stream URL across remaining columns (prefers primary URL column)
+                let streamUrl = null;
+                for (let i = 1; i < rawCells.length; i++) {
+                    streamUrl = extractFirstValidUrl(rawCells[i]);
+                    if (streamUrl) break;
                 }
 
                 if (streamUrl && !processedUrls.has(streamUrl)) {
@@ -553,7 +583,6 @@
                 if (markdownText) {
                     const parsedChannels = parseMarkdownTableToChannels(markdownText);
                     if (parsedChannels.length > 0) {
-                        // Preserve any custom streams added during the session
                         const customStreams = channels.filter(c => c.id.startsWith('custom_'));
                         channels = [...customStreams, ...parsedChannels];
 
@@ -584,7 +613,7 @@
         function init() {
             lucide.createIcons();
             fetchChannels(false);
-            setInterval(() => fetchChannels(false), 300000); // Auto-sync every 5 minutes
+            setInterval(() => fetchChannels(false), 300000); // Auto-sync every 5 minutes without interrupting stream
 
             tvPlayer.addEventListener('load', () => {
                 if (currentStreamMode === 'iframe') {
@@ -592,7 +621,7 @@
                 }
             });
 
-            // Listen to native PiP close events on directVideoPlayer
+            // Native PiP close listeners
             directVideoPlayer.addEventListener('leavepictureinpicture', () => {
                 pipMode = 'none';
                 setPipButtonUI(false);
@@ -624,7 +653,7 @@
                 return;
             }
 
-            // Sort favorites to the top while preserving original order
+            // Pin Favorites to the top while preserving original order
             const sortedChannels = [...channelsToRender].sort((a, b) => {
                 const aFav = favoriteChannelNames.has(a.name.toUpperCase()) ? 1 : 0;
                 const bFav = favoriteChannelNames.has(b.name.toUpperCase()) ? 1 : 0;
@@ -716,6 +745,17 @@
                 currentFallbackTxt.textContent = channel.name.substring(0, 3).toUpperCase();
             };
 
+            // If a floating popout window is active, sync its stream URL too
+            if (pipMode === 'popout' && popoutWindow && !popoutWindow.closed) {
+                const popIframe = popoutWindow.document.getElementById('popoutIframe');
+                if (popIframe) {
+                    popIframe.src = channel.embedUrl;
+                    popoutWindow.document.title = `${channel.name} - TV Ku PiP`;
+                }
+                renderChannels(getFilteredChannels(searchInput.value));
+                return;
+            }
+
             // Determine Direct HLS/Video vs Iframe Embed
             if (isDirectVideoStream(channel.embedUrl)) {
                 currentStreamMode = 'direct';
@@ -759,6 +799,7 @@
                 directVideoPlayer.classList.add('hidden');
                 tvPlayer.classList.remove('hidden');
                 playerLoading.style.display = 'flex';
+                tvPlayer.setAttribute('referrerpolicy', 'no-referrer');
                 tvPlayer.src = channel.embedUrl;
             }
 
@@ -772,13 +813,13 @@
         }
 
         // =========================================================================
-        // TRUE macOS-FRIENDLY PICTURE-IN-PICTURE (NO SCREEN SHARING)
+        // SMART ALL-IN-ONE PiP ENGINE (macOS & GitHub Pages Optimized, No Screen-Share)
         // =========================================================================
 
         function setPipButtonUI(active) {
             if (!pipToggleBtn) return;
             if (active) {
-                pipToggleBtn.classList.remove('from-pink-500/20', 'to-orange-400/20', 'border-pink-400/40');
+                pipToggleBtn.classList.remove('from-pink-500/25', 'to-orange-400/25', 'border-pink-400/45');
                 pipToggleBtn.classList.add('from-pink-500', 'to-orange-400', 'border-transparent', 'shadow-[0_0_20px_rgba(236,72,153,0.45)]');
                 if (pipToggleLabel) pipToggleLabel.textContent = 'Tutup PiP';
                 const icon = document.getElementById('pipToggleIcon');
@@ -787,7 +828,7 @@
                     icon.classList.add('text-white');
                 }
             } else {
-                pipToggleBtn.classList.add('from-pink-500/20', 'to-orange-400/20', 'border-pink-400/40');
+                pipToggleBtn.classList.add('from-pink-500/25', 'to-orange-400/25', 'border-pink-400/45');
                 pipToggleBtn.classList.remove('from-pink-500', 'to-orange-400', 'border-transparent', 'shadow-[0_0_20px_rgba(236,72,153,0.45)]');
                 if (pipToggleLabel) pipToggleLabel.textContent = 'PiP';
                 const icon = document.getElementById('pipToggleIcon');
@@ -796,6 +837,21 @@
                     icon.classList.remove('text-white');
                 }
             }
+        }
+
+        function showSafariPipBanner() {
+            if (!safariPipBanner) return;
+            safariPipBanner.classList.remove('hidden');
+            safariPipBanner.classList.add('flex');
+            playerOuterContainer.classList.add('safari-pip-highlight');
+            lucide.createIcons();
+        }
+
+        function dismissSafariPipBanner() {
+            if (!safariPipBanner) return;
+            safariPipBanner.classList.add('hidden');
+            safariPipBanner.classList.remove('flex');
+            playerOuterContainer.classList.remove('safari-pip-highlight');
         }
 
         async function enterNativeSystemPiP(videoEl) {
@@ -831,22 +887,23 @@
                 return;
             }
 
-            // 1. Direct Video / HLS Stream -> Native macOS System PiP
+            // Case A: Direct <video> / .m3u8 / .mp4 Stream -> Native macOS System PiP
             if (currentStreamMode === 'direct' && !directVideoPlayer.classList.contains('hidden')) {
                 try {
                     const ok = await enterNativeSystemPiP(directVideoPlayer);
                     if (ok) {
+                        dismissSafariPipBanner();
                         pipMode = 'native';
                         setPipButtonUI(true);
-                        showToast('PiP aktif! Jendela video mengambang di atas aplikasi');
+                        showToast('PiP sistem macOS aktif!');
                         return;
                     }
                 } catch (err) {
-                    console.warn('Native PiP gagal, beralih ke Document PiP / Mini-Player:', err);
+                    console.warn('Native PiP gagal:', err);
                 }
             }
 
-            // 2. Document Picture-in-Picture API (Floating Always-On-Top Window without Screen Capture)
+            // Case B: Embed <iframe> on browsers supporting Document PiP (Chrome, Arc, Edge, Brave, Firefox)
             if ('documentPictureInPicture' in window) {
                 try {
                     popoutWindow = await window.documentPictureInPicture.requestWindow({
@@ -872,6 +929,10 @@
                         }
                     });
 
+                    // Ensure referrerpolicy="no-referrer" is preserved on the iframe before moving
+                    tvPlayer.setAttribute('referrerpolicy', 'no-referrer');
+                    tvPlayer.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media');
+
                     popoutWindow.document.body.className = 'bg-black m-0 p-0 overflow-hidden w-screen h-screen flex items-center justify-center';
                     playerWrapper.classList.remove('rounded-3xl', 'border', 'border-white/5');
                     playerWrapper.classList.add('w-full', 'h-full');
@@ -880,10 +941,11 @@
                     playerOuterContainer.classList.add('hidden');
                     pipPlaceholder.classList.remove('hidden');
                     pipPlaceholder.classList.add('flex');
+                    dismissSafariPipBanner();
 
                     pipMode = 'document';
                     setPipButtonUI(true);
-                    showToast('Jendela PiP mengambang aktif');
+                    showToast('Jendela PiP mengambang aktif (Always-on-Top)');
 
                     popoutWindow.addEventListener('pagehide', () => {
                         restoreFromDocumentPiP();
@@ -891,11 +953,95 @@
 
                     return;
                 } catch (err) {
-                    console.warn('Document PiP tidak tersedia, beralih ke Mini-Player:', err);
+                    console.warn('Document PiP tidak tersedia, menampilkan Safari PiP Helper:', err);
                 }
             }
 
-            // 3. In-Page Floating Corner Mini-Player Fallback (Safari macOS / Firefox)
+            // Case C: Embed <iframe> on Safari macOS / browsers without Document PiP
+            // Highlight capsule + reveal Safari PiP Helper Banner with 1-step right-click instruction,
+            // floating window.open pop-out launcher, and Mini-Player toggle
+            showSafariPipBanner();
+        }
+
+        // One-Click Floating window.open Pop-out Player (with referrerpolicy="no-referrer")
+        function openFloatingPopoutWindow() {
+            const activeCh = channels.find(c => c.id === activeChannelId);
+            if (!activeCh) return;
+
+            const width = 480;
+            const height = 275;
+            const left = Math.max(0, window.screen.availWidth - width - 24);
+            const top = Math.max(0, window.screen.availHeight - height - 48);
+
+            popoutWindow = window.open(
+                '',
+                'TVKuFloatingPiP',
+                `width=${width},height=${height},left=${left},top=${top},menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=no`
+            );
+
+            if (!popoutWindow) {
+                showToast('Pop-up diblokir browser — mengaktifkan Mini-Player');
+                activateMiniPlayerFromBanner();
+                return;
+            }
+
+            // Pause main iframe while popped out
+            const streamUrl = activeCh.embedUrl;
+            tvPlayer.src = '';
+
+            popoutWindow.document.open();
+            popoutWindow.document.write(`<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="referrer" content="no-referrer">
+    <title>${activeCh.name} - TV Ku PiP</title>
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+        iframe { width: 100%; height: 100%; border: 0; display: block; }
+    </style>
+</head>
+<body>
+    <iframe id="popoutIframe" src="${streamUrl}" referrerpolicy="no-referrer" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>
+</body>
+</html>`);
+            popoutWindow.document.close();
+
+            dismissSafariPipBanner();
+            playerOuterContainer.classList.add('hidden');
+            pipPlaceholder.classList.remove('hidden');
+            pipPlaceholder.classList.add('flex');
+
+            pipMode = 'popout';
+            setPipButtonUI(true);
+            showToast('Jendela mengambang dibuka untuk multitasking macOS');
+
+            if (popoutPollTimer) clearInterval(popoutPollTimer);
+            popoutPollTimer = setInterval(() => {
+                if (!popoutWindow || popoutWindow.closed) {
+                    clearInterval(popoutPollTimer);
+                    popoutPollTimer = null;
+                    restoreFromPopoutWindow();
+                }
+            }, 600);
+        }
+
+        function restoreFromPopoutWindow() {
+            if (pipMode !== 'popout') return;
+            pipPlaceholder.classList.add('hidden');
+            pipPlaceholder.classList.remove('flex');
+            playerOuterContainer.classList.remove('hidden');
+
+            popoutWindow = null;
+            pipMode = 'none';
+            setPipButtonUI(false);
+
+            const activeCh = channels.find(c => c.id === activeChannelId);
+            if (activeCh) playChannel(activeCh);
+        }
+
+        function activateMiniPlayerFromBanner() {
+            dismissSafariPipBanner();
             activateMiniPlayer();
         }
 
@@ -938,6 +1084,7 @@
         }
 
         async function exitPiP() {
+            dismissSafariPipBanner();
             if (pipMode === 'native') {
                 await exitNativeSystemPiP(directVideoPlayer);
                 pipMode = 'none';
@@ -948,6 +1095,15 @@
                 } else {
                     restoreFromDocumentPiP();
                 }
+            } else if (pipMode === 'popout') {
+                if (popoutPollTimer) {
+                    clearInterval(popoutPollTimer);
+                    popoutPollTimer = null;
+                }
+                if (popoutWindow && !popoutWindow.closed) {
+                    popoutWindow.close();
+                }
+                restoreFromPopoutWindow();
             } else if (pipMode === 'mini') {
                 pipPlaceholder.classList.add('hidden');
                 pipPlaceholder.classList.remove('flex');
@@ -1019,7 +1175,10 @@
             const currentSrc = tvPlayer.src;
             tvPlayer.src = '';
             playerLoading.style.display = 'flex';
-            setTimeout(() => { tvPlayer.src = currentSrc; }, 250);
+            setTimeout(() => {
+                tvPlayer.setAttribute('referrerpolicy', 'no-referrer');
+                tvPlayer.src = currentSrc;
+            }, 250);
         }
 
         function getFilteredChannels(query) {
