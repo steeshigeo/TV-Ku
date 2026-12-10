@@ -403,6 +403,15 @@
                 const urlObj = new URL(sanitized);
                 const host = urlObj.hostname.toLowerCase();
 
+                // Normalize any pre-existing mute/muted parameters to unmuted
+                for (const key of [...urlObj.searchParams.keys()]) {
+                    const lowerKey = key.toLowerCase();
+                    if (lowerKey === 'mute' || lowerKey === 'muted') {
+                        const val = urlObj.searchParams.get(key)?.toLowerCase();
+                        urlObj.searchParams.set(key, (val === 'true' || val === 'false') ? 'false' : '0');
+                    }
+                }
+
                 if (host.includes('vidio.com')) {
                     urlObj.searchParams.set('autoplay', 'true');
                     urlObj.searchParams.set('mute', 'false');
@@ -424,7 +433,8 @@
 
                 return urlObj.toString();
             } catch (e) {
-                const cleaned = rawUrl.trim().replace(/[?&]+$/, '');
+                const cleaned = rawUrl.trim().replace(/[?&]+$/, '')
+                    .replace(/([?&])(mute|muted)=(true|1)/gi, '$1$2=0');
                 const sep = cleaned.includes('?') ? '&' : '?';
                 return `${cleaned}${sep}autoplay=1&mute=0&muted=false`;
             }
@@ -825,7 +835,7 @@
                 // Build a clean, fresh iframe synchronously inside user gesture without sandbox/referrerpolicy
                 const iframe = document.createElement('iframe');
                 iframe.className = 'w-full h-full bg-black border-0';
-                iframe.setAttribute('allow', 'autoplay *; fullscreen *; picture-in-picture *; encrypted-media *');
+                iframe.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media');
                 iframe.setAttribute('allowfullscreen', '');
                 iframe.src = buildAutoplayUnmutedUrl(channel.embedUrl);
 
